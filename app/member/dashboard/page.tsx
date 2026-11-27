@@ -1157,7 +1157,7 @@ export default function MemberDashboardPage() {
               )}
 
               <div className="form-group">
-                <label className="form-label">Profile Image URL - copy direct link after uploading your image to this site <Link href="https://postimages.org/" target='_blank' style={{ textDecoration: 'underline', color: 'var(--accent)' }}>postimages</Link></label>
+                <label className="form-label">Profile Image URL - copy <b>Direct link</b> after uploading your image to this site <Link href="https://postimages.org/" target='_blank' style={{ textDecoration: 'underline', color: 'var(--accent)' }}>postimages</Link></label>
                 <input type="url" className="form-input" placeholder="https://..."
                   value={formData.image}
                   onChange={(e) => setFormData({ ...formData, image: e.target.value })} />
