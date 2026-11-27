@@ -84,6 +84,7 @@ export default function AdminDashboardPage() {
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [syncingProfiles, setSyncingProfiles] = useState(false);
   const [resettingMonthlyPoints, setResettingMonthlyPoints] = useState(false);
+  const [resettingStalePoints, setResettingStalePoints] = useState(false);
   const [searchMemberQuery, setSearchMemberQuery] = useState('');
   const [pendingMembersCount, setPendingMembersCount] = useState<number>(0);
 
@@ -106,6 +107,37 @@ export default function AdminDashboardPage() {
       toast.error('Sync error: ' + (err?.message || 'Unknown'));
     } finally {
       setSyncingProfiles(false);
+    }
+  };
+
+  const handleResetStalePoints = async () => {
+    const now = new Date();
+    const monthName = now.toLocaleString('default', { month: 'long', year: 'numeric' });
+    if (!window.confirm(
+      `Clear stale Monthly XP?\n\nThis will set currentMonthPoints to 0 ONLY for members who have NOT earned any points in ${monthName}.\n\nMembers who already earned points this month will NOT be affected.`
+    )) return;
+
+    setResettingStalePoints(true);
+    try {
+      const idToken = await auth.currentUser?.getIdToken(true);
+      const res = await fetch('/api/admin/reset-stale-monthly-points', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }
+      });
+      const resData = await res.json();
+      if (!res.ok) {
+        toast.error(resData.error || 'Failed to clear stale points');
+      } else {
+        toast.success(
+          `Done! Cleared ${resData.resetCount || 0} stale member(s). ` +
+          `Skipped ${resData.skippedCount || 0} who already earned points this month.`
+        );
+        fetchData(activeTab);
+      }
+    } catch (err: any) {
+      toast.error('Error: ' + (err?.message || 'Unknown'));
+    } finally {
+      setResettingStalePoints(false);
     }
   };
 
@@ -1081,6 +1113,17 @@ export default function AdminDashboardPage() {
                 title="Sync member registration numbers, points, and profiles to the public leaderboard"
               >
                 <FaSyncAlt className={syncingProfiles ? 'spin' : ''} /> {syncingProfiles ? 'Syncing...' : 'Sync Public Leaderboard'}
+              </button>
+            )}
+            {activeTab === 'leaderboard' && (
+              <button
+                className="btn-outline"
+                style={{ padding: '9px 16px', borderRadius: '8px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', borderColor: 'var(--warning)', color: 'var(--warning)' }}
+                onClick={handleResetStalePoints}
+                disabled={resettingStalePoints}
+                title="Clear carried-over XP from previous months — skips members who already earned points this month"
+              >
+                <FaSyncAlt className={resettingStalePoints ? 'spin' : ''} /> {resettingStalePoints ? 'Clearing...' : 'Clear Stale XP'}
               </button>
             )}
             {activeTab === 'leaderboard' && (
