@@ -25,6 +25,10 @@ export default function LeaderboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   const currentMonthName = new Date().toLocaleString('default', { month: 'long', year: 'numeric' });
+  const currentMonthKey = (() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${now.getMonth() + 1}`;
+  })();
 
   useEffect(() => {
     // Real-time listener on memberProfiles collection for live points and dynamic rank updates
@@ -35,8 +39,17 @@ export default function LeaderboardPage() {
         // Include approved member profiles only
         const activeMembers = items.filter((m: any) => m.status === 'approved');
 
+        // Normalize monthly points: if lastResetMonth doesn't match the current month,
+        // the member earned those points in a prior month — treat them as 0 for ranking.
+        const withNormalizedPoints = activeMembers.map((m: any) => ({
+          ...m,
+          currentMonthPoints: m.lastResetMonth === currentMonthKey
+            ? (Number(m.currentMonthPoints) || 0)
+            : 0,
+        }));
+
         // Sort descending by currentMonthPoints only, tie-break alphabetically by name
-        const sorted = activeMembers
+        const sorted = withNormalizedPoints
           .sort((a: any, b: any) => {
             const diff = (Number(b.currentMonthPoints) || 0) - (Number(a.currentMonthPoints) || 0);
             if (diff !== 0) return diff;

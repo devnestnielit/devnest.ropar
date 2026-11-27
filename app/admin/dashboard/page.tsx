@@ -83,6 +83,7 @@ export default function AdminDashboardPage() {
   const [dataLoading, setDataLoading] = useState(false);
   const [approvingId, setApprovingId] = useState<string | null>(null);
   const [syncingProfiles, setSyncingProfiles] = useState(false);
+  const [resettingMonthlyPoints, setResettingMonthlyPoints] = useState(false);
   const [searchMemberQuery, setSearchMemberQuery] = useState('');
   const [pendingMembersCount, setPendingMembersCount] = useState<number>(0);
 
@@ -105,6 +106,34 @@ export default function AdminDashboardPage() {
       toast.error('Sync error: ' + (err?.message || 'Unknown'));
     } finally {
       setSyncingProfiles(false);
+    }
+  };
+
+  const handleResetMonthlyPoints = async () => {
+    const now = new Date();
+    const monthName = now.toLocaleString('default', { month: 'long', year: 'numeric' });
+    if (!window.confirm(
+      `Reset Monthly XP for ALL members?\n\nThis will set currentMonthPoints to 0 for every approved member, clearing the ${monthName} leaderboard standings.\n\nThis action cannot be undone.`
+    )) return;
+
+    setResettingMonthlyPoints(true);
+    try {
+      const idToken = await auth.currentUser?.getIdToken(true);
+      const res = await fetch('/api/admin/reset-monthly-points', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` }
+      });
+      const resData = await res.json();
+      if (!res.ok) {
+        toast.error(resData.error || 'Failed to reset monthly points');
+      } else {
+        toast.success(`Monthly XP reset! ${resData.resetCount || 0} members now start fresh.`);
+        fetchData(activeTab);
+      }
+    } catch (err: any) {
+      toast.error('Reset error: ' + (err?.message || 'Unknown'));
+    } finally {
+      setResettingMonthlyPoints(false);
     }
   };
 
@@ -1052,6 +1081,17 @@ export default function AdminDashboardPage() {
                 title="Sync member registration numbers, points, and profiles to the public leaderboard"
               >
                 <FaSyncAlt className={syncingProfiles ? 'spin' : ''} /> {syncingProfiles ? 'Syncing...' : 'Sync Public Leaderboard'}
+              </button>
+            )}
+            {activeTab === 'leaderboard' && (
+              <button
+                className="btn-outline"
+                style={{ padding: '9px 16px', borderRadius: '8px', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px', borderColor: 'var(--danger)', color: 'var(--danger)' }}
+                onClick={handleResetMonthlyPoints}
+                disabled={resettingMonthlyPoints}
+                title="Reset Monthly XP to 0 for all members at the start of a new month"
+              >
+                <FaSyncAlt className={resettingMonthlyPoints ? 'spin' : ''} /> {resettingMonthlyPoints ? 'Resetting...' : 'Reset Monthly XP'}
               </button>
             )}
             {activeTab !== 'contacts' && activeTab !== 'profileUpdateRequests' && activeTab !== 'leaderboard' && (
