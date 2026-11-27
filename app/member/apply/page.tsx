@@ -159,7 +159,7 @@ export default function MemberApplyPage() {
               required
               type="text"
               className="form-input"
-              placeholder="e.g. 22NIELIT101"
+              placeholder="e.g. NDU202600..."
               value={formData.registrationNumber}
               onChange={(e) => updateFormField('registrationNumber', e.target.value)}
             />
