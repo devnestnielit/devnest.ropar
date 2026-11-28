@@ -66,6 +66,8 @@ export default function BlogPostPage() {
   const slug = params?.slug as string;
 
   const [blog, setBlog] = useState<any>(null);
+  const [authorProfile, setAuthorProfile] = useState<any>(null);
+  const [avatarError, setAvatarError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notFoundState, setNotFoundState] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -97,6 +99,47 @@ export default function BlogPostPage() {
             setNotFoundState(true);
           } else {
             setBlog(docData);
+            setAvatarError(false);
+
+            // Look up author profile in memberProfiles for their avatar & bio
+            try {
+              let matchedProfile: any = null;
+              const authorUid = docData.authorUid || docData.submittedByUid;
+              if (authorUid) {
+                const uidSnap = await getDocs(
+                  query(collection(db, 'memberProfiles'), where('uid', '==', authorUid))
+                );
+                if (!uidSnap.empty) {
+                  matchedProfile = uidSnap.docs[0].data();
+                }
+              }
+
+              if (!matchedProfile && docData.author) {
+                const trimmedName = String(docData.author).trim();
+                const nameSnap = await getDocs(
+                  query(collection(db, 'memberProfiles'), where('name', '==', trimmedName))
+                );
+                if (!nameSnap.empty) {
+                  matchedProfile = nameSnap.docs[0].data();
+                } else {
+                  // Case-insensitive fallback across approved memberProfiles
+                  const allProfilesSnap = await getDocs(
+                    query(collection(db, 'memberProfiles'), where('status', '==', 'approved'))
+                  );
+                  const lowerName = trimmedName.toLowerCase();
+                  const found = allProfilesSnap.docs.find(
+                    (d) => String(d.data().name || '').trim().toLowerCase() === lowerName
+                  );
+                  if (found) matchedProfile = found.data();
+                }
+              }
+
+              if (matchedProfile) {
+                setAuthorProfile(matchedProfile);
+              }
+            } catch (profileErr) {
+              console.warn('Could not load author profile:', profileErr);
+            }
           }
         }
       } catch (err) {
@@ -131,6 +174,8 @@ export default function BlogPostPage() {
       </div>
     );
   }
+
+  const authorImage = blog?.authorImage || authorProfile?.image || '';
 
   return (
     <div className="container page-enter page-enter-active" style={{ padding: '4rem 20px', maxWidth: '800px' }}>
@@ -167,7 +212,19 @@ export default function BlogPostPage() {
       </h1>
 
       <div style={{ display: 'flex', gap: '20px', color: 'var(--text-muted)', marginBottom: '3rem', fontSize: '0.95rem', borderBottom: '1px solid var(--border)', paddingBottom: '2rem', flexWrap: 'wrap' }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><FaUserCircle /> {blog.author}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          {authorImage && !avatarError ? (
+            <img
+              src={authorImage}
+              alt={blog.author || 'Author'}
+              onError={() => setAvatarError(true)}
+              style={{ width: '24px', height: '24px', borderRadius: '50%', objectFit: 'cover' }}
+            />
+          ) : (
+            <FaUserCircle />
+          )}
+          {blog.author}
+        </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><FaCalendarAlt /> {new Date(blog.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
         <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><FaClock /> {blog.readTime}</span>
       </div>
@@ -190,13 +247,22 @@ export default function BlogPostPage() {
       </div>
 
       <div style={{ marginTop: '4rem', padding: '2rem', background: 'var(--bg-card)', borderRadius: '16px', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}>
-        <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem', color: 'var(--accent)', flexShrink: 0 }}>
-          {(blog.author || '?').charAt(0).toUpperCase()}
+        <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'var(--border-light)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem', color: 'var(--accent)', flexShrink: 0, overflow: 'hidden', border: '2px solid var(--border)' }}>
+          {authorImage && !avatarError ? (
+            <img
+              src={authorImage}
+              alt={blog.author || 'Author'}
+              onError={() => setAvatarError(true)}
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
+          ) : (
+            (blog.author || '?').charAt(0).toUpperCase()
+          )}
         </div>
         <div>
           <h4 style={{ fontSize: '1.2rem', marginBottom: '8px', color: 'var(--text-primary)' }}>Written by {blog.author}</h4>
           <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', margin: 0 }}>
-            Member of DevNest. Passionate about technology, coding, and sharing knowledge with the community.
+            {authorProfile?.bio || 'Member of DevNest. Passionate about technology, coding, and sharing knowledge with the community.'}
           </p>
         </div>
       </div>
