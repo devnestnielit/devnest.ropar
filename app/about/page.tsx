@@ -121,7 +121,7 @@ export default function AboutPage() {
         <h2 className="section-title" style={{ textAlign: 'center', display: 'block', margin: '0 auto 3rem auto' }}>Core Members</h2>
 
         {/* Current Members */}
-        <h3 style={{ textAlign: 'center', color: 'var(--text-primary)', fontSize: '2rem', fontWeight: 'bold', marginBottom: '2rem' }}>Current</h3>
+        <h3 style={{ textAlign: 'center', color: 'var(--text-primary)', fontSize: '2rem', fontWeight: 'bold', marginBottom: '2rem' }}>Current Members</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem', marginBottom: '4rem' }}>
 
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ background: 'var(--bg-card)', borderRadius: '24px', padding: '2rem', border: '1px solid var(--border)', display: 'flex', gap: '2rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -265,7 +265,7 @@ export default function AboutPage() {
         </div>
 
         {/* Past Members */}
-        <h3 style={{ textAlign: 'center', color: 'var(--text-primary)', marginBottom: '2rem', fontSize: '2rem', fontWeight: 'bold' }}>Past</h3>
+        <h3 style={{ textAlign: 'center', color: 'var(--text-primary)', marginBottom: '2rem', fontSize: '2rem', fontWeight: 'bold' }}>Past Members</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
 
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ background: 'var(--bg-card)', borderRadius: '24px', padding: '2rem', border: '1px solid var(--border)', display: 'flex', gap: '2rem', alignItems: 'center', flexWrap: 'wrap' }}>
